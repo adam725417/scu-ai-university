@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI University 舞台控制</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020711;color:white;font-family:"Microsoft JhengHei",sans-serif}body{cursor:none}.scene{position:absolute;inset:0;display:none;background:#020711}.scene.active{display:grid;place-items:center}#photos{background:radial-gradient(ellipse,#15334f,#020711 75%)}#photos img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .65s}#photos img.on{opacity:1}video{width:100%;height:100%;object-fit:contain}#count{font-size:clamp(120px,35vw,65vh);font-weight:bold;background:radial-gradient(circle,#164e80,#020711 65%);text-shadow:0 0 55px #57c7ff;font-variant-numeric:tabular-nums}iframe{width:100%;height:100%;border:0}#help{position:fixed;z-index:9;bottom:15px;left:50%;transform:translateX(-50%);padding:12px 20px;background:#10243aee;border:1px solid #6799bd;border-radius:10px;white-space:nowrap;font-size:16px;cursor:auto}#help[hidden],#notice[hidden]{display:none}#notice{position:fixed;z-index:10;bottom:20px;left:50%;transform:translateX(-50%);background:#612c21;padding:12px 20px;border-radius:8px;cursor:auto}
+</style><body>
+<div class="scene active" id="photos"></div><div class="scene" id="count"></div>
+<div class="scene" id="opening"><video id="intro" preload="auto" playsinline src="media/opening.mp4"></video></div>
+<div class="scene" id="exit"><video id="outro" preload="auto" playsinline src="media/exit.mp4"></video></div>
+<div class="scene" id="wall"><iframe id="wallFrame" title="四格展示牆" src="AI_University_Wall/index.html?stage=1" allow="autoplay; fullscreen"></iframe></div>
+<div id="help" hidden>Space 開場倒數　H 轉身離場　Y 四格展示牆　R 回照片　F 全螢幕　? 操作說明</div><div id="notice" hidden></div>
+<script>
+const $=id=>document.getElementById(id), intro=$('intro'),outro=$('outro'),frame=$('wallFrame');
+let state='photos',timer=null,photo=0,wallLoaded=false;
+const imgs=Array.from({length:5},(_,i)=>{const img=new Image();img.src='media/'+(i+1)+'.jpg';img.alt='活動照片 '+(i+1);$('photos').append(img);return img});
+imgs[0].classList.add('on');
+setInterval(()=>{if(state==='photos'){imgs[photo].classList.remove('on');photo=(photo+1)%imgs.length;imgs[photo].classList.add('on')}},4000);
+function wallMessage(m){frame.contentWindow?.postMessage(m,'*')}
+frame.addEventListener('load',()=>{wallLoaded=true;wallMessage(state==='wall'?'wall-play':'wall-stop')});
+function show(id){clearInterval(timer);timer=null;intro.pause();outro.pause();if(state==='wall')wallMessage('wall-stop');state=id;document.querySelectorAll('.scene').forEach(el=>el.classList.toggle('active',el.id===id));$('notice').hidden=true}
+function notice(text){$('notice').textContent=text;$('notice').hidden=false}
+function playVideo(v){v.currentTime=0;v.play().catch(()=>notice('影片無法自動播放，請按空白鍵重試或確認瀏覽器允許音訊播放。'))}
+function start(){if(state==='count')return;show('count');let n=5;$('count').textContent=n;timer=setInterval(()=>{n--;if(n>0){$('count').textContent=n}else{show('opening');playVideo(intro)}},1000)}
+function exit(){show('exit');playVideo(outro)}
+function wall(){show('wall');wallMessage('wall-play')}
+function full(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{})}
+function key(e){if(e.repeat)return;let k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();if(state==='photos')start();else if(state==='opening'&&intro.paused&&!intro.ended)intro.play().catch(()=>{});else if(state==='exit'&&outro.paused&&!outro.ended)outro.play().catch(()=>{});}
+else if(k==='h')exit();else if(k==='y')wall();else if(k==='r')show('photos');else if(k==='f')full();else if(k==='?'||k==='m')$('help').hidden=!$('help').hidden}
+window.addEventListener('keydown',key);
+window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data?.stageKey){const k=e.data.stageKey;if(k==='h')exit();else if(k==='y')wall();else if(k==='r')show('photos');else if(k==='f')full();else if(k==='m'||k==='?')$('help').hidden=!$('help').hidden}});
+intro.addEventListener('error',()=>notice('開場影片讀取失敗'));outro.addEventListener('error',()=>notice('離場影片讀取失敗'));
+// Ended videos retain their last frame until a manual cue.
+</script></body></html>
