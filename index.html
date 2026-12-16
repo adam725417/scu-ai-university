@@ -22,7 +22,7 @@ function start(){if(state==='count')return;show('count');let n=5;$('count').text
 function exit(){show('exit');playVideo(outro)}
 function wall(){show('wall');wallMessage('wall-play')}
 function full(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{})}
-function key(e){if(e.repeat)return;let k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();if(state==='photos')start();else if(state==='opening'&&intro.paused&&!intro.ended)intro.play().catch(()=>{});else if(state==='exit'&&outro.paused&&!outro.ended)outro.play().catch(()=>{});}
+function key(e){if(e.repeat)return;let k=e.key.toLowerCase();if(e.code==='Space'||e.key==='PageDown'||e.key==='ArrowRight'){e.preventDefault();if(state==='photos')start();else if(state==='opening'&&intro.paused&&!intro.ended)intro.play().catch(()=>{});else if(state==='exit'&&outro.paused&&!outro.ended)outro.play().catch(()=>{});}
 else if(k==='h')exit();else if(k==='y')wall();else if(k==='r')show('photos');else if(k==='f')full();else if(k==='?'||k==='m')$('help').hidden=!$('help').hidden}
 window.addEventListener('keydown',key);
 window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data?.stageKey){const k=e.data.stageKey;if(k==='h')exit();else if(k==='y')wall();else if(k==='r')show('photos');else if(k==='f')full();else if(k==='m'||k==='?')$('help').hidden=!$('help').hidden}});
